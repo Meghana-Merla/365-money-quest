@@ -71,6 +71,23 @@ html[data-theme="dark"] .goal-status{background:#413a68;color:#e1dbff}
 .export-note{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}
 @media(max-width:460px){.export-card{align-items:stretch}.export-btn{width:100%}}
 
+
+/* Daily savings reminders */
+.reminder-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.reminder-setting{background:var(--soft);border-radius:13px;padding:12px}
+.reminder-setting-title{display:block;font-size:12px;font-weight:850;margin-bottom:7px}
+.reminder-toggle-row{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:750}
+.reminder-toggle-row input{width:18px;height:18px;accent-color:#6c5ce7}
+.reminder-time{width:100%;padding:10px;border:1px solid #e6e1f6;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+html[data-theme="dark"] .reminder-time{border-color:#4b456c}
+.reminder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.reminder-save,.reminder-permission{border:0;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:850;cursor:pointer}
+.reminder-save{background:linear-gradient(135deg,#6c5ce7,#9b78f5);color:#fff}
+.reminder-permission{background:var(--soft);color:var(--purple)}
+.reminder-status{font-size:12px;color:var(--muted);margin-top:11px;line-height:1.5}
+.reminder-note{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.5}
+@media(max-width:460px){.reminder-layout{grid-template-columns:1fr}.reminder-actions>*{flex:1}}
+
 </style>
 </head>
 <body>
@@ -125,6 +142,43 @@ html[data-theme="dark"] .goal-status{background:#413a68;color:#e1dbff}
   <button class="export-btn" id="exportCsvBtn" type="button">⬇ Download CSV report</button>
 </section>
 
+
+<section class="card" aria-label="Daily savings reminders">
+  <div class="month-head">
+    <div>
+      <h2>Daily savings reminder 🔔</h2>
+      <div class="hint">Choose a time to remind yourself to save.</div>
+    </div>
+  </div>
+
+  <div class="reminder-layout">
+    <div class="reminder-setting">
+      <div class="reminder-setting-title">Reminder status</div>
+      <label class="reminder-toggle-row">
+        <input type="checkbox" id="reminderEnabled">
+        <span>Enable daily reminder</span>
+      </label>
+    </div>
+    <div class="reminder-setting">
+      <label class="reminder-setting-title" for="reminderTime">Reminder time</label>
+      <input class="reminder-time" type="time" id="reminderTime" value="20:00">
+    </div>
+  </div>
+
+  <div class="reminder-actions">
+    <button class="reminder-save" id="saveReminderSettings" type="button">Save reminder settings</button>
+    <button class="reminder-permission" id="enableNotifications" type="button">Allow notifications</button>
+  </div>
+
+  <div class="reminder-status" id="reminderStatus" role="status" aria-live="polite">
+    Reminders are off. Turn them on and choose a time.
+  </div>
+  <div class="reminder-note">
+    This version checks reminders while the website or installed app is open. Browser notifications require permission.
+    It cannot deliver a scheduled reminder while fully closed without a push-notification service.
+  </div>
+</section>
+
 <div class="footer">Your progress is saved on this device 💜</div>
 </main>
 
@@ -157,7 +211,7 @@ function calculateStreaks(){const keys=[...savedDateMap().keys()].sort();const k
 function renderCalendar(){const year=calendarDate.getFullYear(),month=calendarDate.getMonth(),firstDay=new Date(year,month,1).getDay(),days=new Date(year,month+1,0).getDate(),todayKey=dateKey(new Date()),map=savedDateMap();$('calendarMonth').textContent=`${MONTHS[month]} ${year}`;const monthlyTotal=[...map.entries()].filter(([key])=>{const d=localDateFromKey(key);return d.getFullYear()===year&&d.getMonth()===month}).reduce((sum,[,nums])=>sum+nums.reduce((a,b)=>a+b,0),0);const activeDays=[...map.keys()].filter(key=>{const d=localDateFromKey(key);return d.getFullYear()===year&&d.getMonth()===month}).length;$('calendarSummary').textContent=`${money(monthlyTotal)} saved • ${activeDays} ${activeDays===1?'active day':'active days'} this month`;let html='';for(let i=0;i<firstDay;i++)html+='<div class="day empty-day" aria-hidden="true"></div>';for(let day=1;day<=days;day++){const d=new Date(year,month,day),key=dateKey(d),nums=map.get(key)||[],sum=nums.reduce((a,b)=>a+b,0),classes=['day'];if(nums.length)classes.push('has-savings');if(key===todayKey)classes.push('today');if(key===dateKey(selectedDate))classes.push('selected');html+=`<button class="${classes.join(' ')}" data-date="${key}" aria-label="${dateLabel(d)}${nums.length?', saved '+money(sum):', no savings recorded'}"><span class="day-num">${day}</span>${nums.length?`<span class="day-amount">${money(sum)}</span>`:''}</button>`}$('calendarGrid').innerHTML=html;$('calendarGrid').querySelectorAll('button[data-date]').forEach(button=>button.addEventListener('click',()=>{selectedDate=localDateFromKey(button.dataset.date);updateSelectedDate();renderCalendar()}));updateSelectedDate();calculateStreaks()}
 function updateSelectedDate(){const key=dateKey(selectedDate),nums=savedDateMap().get(key)||[],total=nums.reduce((a,b)=>a+b,0);$('dateDetails').innerHTML=`<div class="date-details-title">${dateLabel(selectedDate)}</div><div class="date-details-content">${nums.length?`Saved ${money(total)} from ${nums.length} ${nums.length===1?'amount':'amounts'}: ${nums.map(n=>'₹'+n).join(', ')}`:'No savings recorded on this date.'}</div>`}
 function renderGrid(){const grid=$('grid');grid.innerHTML='';for(let i=1;i<=365;i++){const done=Object.prototype.hasOwnProperty.call(records,i);if(currentFilter==='done'&&!done||currentFilter==='todo'&&done)continue;const button=document.createElement('button');button.className='tile'+(done?' done':'');button.setAttribute('aria-label',`₹${i}, ${done?'saved':'not saved'}`);button.innerHTML=`<span>${i}</span><span class="rupee">₹${i}</span>`;button.addEventListener('click',()=>{if(done){delete records[i];showToast(`₹${i} moved back to To save`)}else{records[i]=new Date().toISOString();showToast(`Yay! ₹${i} saved 🎉`)}saveRecords();render()});grid.appendChild(button)}}
-function render(){renderGrid();updateStats();updateMonthly();updateHistory();renderCalendar();renderGoals();checkGoalMilestones()}
+function render(){renderGrid();updateStats();updateMonthly();updateHistory();renderCalendar();renderGoals();checkGoalMilestones();updateReminderStatus()}
 function showToast(message){const toast=$('toast');toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1700)}
 document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;document.querySelectorAll('.filter').forEach(item=>item.classList.toggle('active',item===button));renderGrid()}));
 $('prevMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()});$('nextMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()});
@@ -447,6 +501,184 @@ function exportSavingsReport() {
 }
 
 $('exportCsvBtn').addEventListener('click', exportSavingsReport);
+
+
+/* Daily savings reminder logic */
+const REMINDER_SETTINGS_KEY = 'money-quest-reminder-settings-v1';
+const REMINDER_LAST_SHOWN_KEY = 'money-quest-reminder-last-shown-v1';
+
+function loadReminderSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REMINDER_SETTINGS_KEY) || '{}');
+    const validTime = typeof saved.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(saved.time);
+    return {
+      enabled: saved.enabled === true,
+      time: validTime ? saved.time : '20:00'
+    };
+  } catch (error) {
+    console.warn('Could not load reminder settings:', error);
+    return { enabled: false, time: '20:00' };
+  }
+}
+
+let reminderSettings = loadReminderSettings();
+
+function getNotificationPermission() {
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission;
+}
+
+function formatReminderTime(value) {
+  const [hours, minutes] = value.split(':').map(Number);
+  const date = new Date();
+  date.setHours(hours, minutes, 0, 0);
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function updateReminderStatus() {
+  const enabledInput = $('reminderEnabled');
+  const timeInput = $('reminderTime');
+  const status = $('reminderStatus');
+  if (!enabledInput || !timeInput || !status) return;
+
+  enabledInput.checked = reminderSettings.enabled;
+  timeInput.value = reminderSettings.time;
+
+  const today = dateKey(new Date());
+  const savedToday = getEntries().some(entry => dateKey(entry.date) === today);
+  const permission = getNotificationPermission();
+
+  if (!reminderSettings.enabled) {
+    status.textContent = 'Reminders are off. Turn them on and choose a time.';
+  } else if (savedToday) {
+    status.textContent = 'You have already saved something today. Great job! 🎉';
+  } else {
+    status.textContent = `Reminder is on for ${formatReminderTime(reminderSettings.time)}. Keep the app open around that time.`;
+  }
+
+  const permissionButton = $('enableNotifications');
+  if (permission === 'granted') {
+    permissionButton.textContent = '✓ Notifications allowed';
+  } else if (permission === 'denied') {
+    permissionButton.textContent = 'Notifications blocked in browser settings';
+  } else if (permission === 'unsupported') {
+    permissionButton.textContent = 'Notifications unavailable';
+  } else {
+    permissionButton.textContent = 'Allow notifications';
+  }
+}
+
+function showDailyReminder() {
+  const today = dateKey(new Date());
+  if (localStorage.getItem(REMINDER_LAST_SHOWN_KEY) === today) return;
+
+  // Record the reminder date before displaying it, preventing repeated alerts.
+  localStorage.setItem(REMINDER_LAST_SHOWN_KEY, today);
+
+  const title = 'A little savings goes a long way! 💰';
+  const body = 'You have not marked any savings today. Open 365 Money Quest and choose an amount.';
+
+  showToast('🔔 ' + body);
+
+  if (getNotificationPermission() !== 'granted') return;
+
+  const options = {
+    body,
+    tag: `money-quest-daily-reminder-${today}`,
+    renotify: false
+  };
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready
+      .then(registration => registration.showNotification(title, options))
+      .catch(error => console.warn('Could not display notification:', error));
+  } else {
+    try {
+      new Notification(title, options);
+    } catch (error) {
+      console.warn('Could not display notification:', error);
+    }
+  }
+}
+
+function checkDailyReminder() {
+  if (!reminderSettings.enabled) return;
+
+  const today = dateKey(new Date());
+  const savedToday = getEntries().some(entry => dateKey(entry.date) === today);
+  if (savedToday) {
+    updateReminderStatus();
+    return;
+  }
+
+  const [hours, minutes] = reminderSettings.time.split(':').map(Number);
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const reminderMinutes = hours * 60 + minutes;
+
+  if (currentMinutes >= reminderMinutes && localStorage.getItem(REMINDER_LAST_SHOWN_KEY) !== today) {
+    showDailyReminder();
+  }
+  updateReminderStatus();
+}
+
+function saveReminderSettings() {
+  const selectedTime = $('reminderTime').value;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(selectedTime)) {
+    showToast('Please choose a valid reminder time.');
+    return;
+  }
+
+  reminderSettings = {
+    enabled: $('reminderEnabled').checked,
+    time: selectedTime
+  };
+  localStorage.setItem(REMINDER_SETTINGS_KEY, JSON.stringify(reminderSettings));
+  updateReminderStatus();
+  showToast(reminderSettings.enabled ? 'Daily reminder settings saved! 🔔' : 'Daily reminders turned off.');
+  checkDailyReminder();
+}
+
+async function requestReminderNotifications() {
+  if (!('Notification' in window)) {
+    showToast('This browser does not support notifications.');
+    updateReminderStatus();
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    showToast('Browser notifications are already allowed.');
+    updateReminderStatus();
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    showToast('Notifications are blocked. Allow them in your browser site settings.');
+    updateReminderStatus();
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    updateReminderStatus();
+    showToast(permission === 'granted'
+      ? 'Browser notifications enabled! ✅'
+      : 'Notification permission was not granted.');
+  } catch (error) {
+    console.error('Notification permission request failed:', error);
+    showToast('Could not request notification permission.');
+  }
+}
+
+$('saveReminderSettings').addEventListener('click', saveReminderSettings);
+$('enableNotifications').addEventListener('click', requestReminderNotifications);
+
+// Check on launch, when the app becomes visible, and periodically while open.
+updateReminderStatus();
+checkDailyReminder();
+window.setInterval(checkDailyReminder, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkDailyReminder();
+});
+window.addEventListener('focus', checkDailyReminder);
 
 function applyTheme(theme){const dark=theme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';$('themeToggle').textContent=dark?'☀️ Light':'🌙 Dark';$('themeToggle').setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');document.querySelector('meta[name="theme-color"]').setAttribute('content',dark?'#17152b':'#6c5ce7');localStorage.setItem(THEME_KEY,dark?'dark':'light')}
 applyTheme(localStorage.getItem(THEME_KEY)||'light');$('themeToggle').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
