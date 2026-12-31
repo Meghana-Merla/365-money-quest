@@ -62,6 +62,15 @@ html[data-theme="dark"] .goal-status{background:#413a68;color:#e1dbff}
 @keyframes goal-confetti-fall{to{transform:translate3d(var(--drift),105vh,0) rotate(720deg);opacity:.9}}
 @media(max-width:520px){.goal-form{grid-template-columns:1fr 1fr}.goal-form .add-goal-btn{grid-column:1/-1}.goal-top{align-items:center}}
 
+
+/* Savings report export */
+.export-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.export-copy{min-width:180px;flex:1}
+.export-btn{background:linear-gradient(135deg,#6c5ce7,#ff6b9a);color:#fff;border-radius:12px;padding:11px 15px;font-weight:850;box-shadow:0 7px 18px #6c5ce733;white-space:nowrap}
+.export-btn:active{transform:translateY(1px)}
+.export-note{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}
+@media(max-width:460px){.export-card{align-items:stretch}.export-btn{width:100%}}
+
 </style>
 </head>
 <body>
@@ -106,7 +115,17 @@ html[data-theme="dark"] .goal-status{background:#413a68;color:#e1dbff}
 </section>
 <div class="toolbar"><div><h2>Choose your amount 🎯</h2><div class="hint">Tap a box after saving that amount.</div></div><div class="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="todo">To save</button><button class="filter" data-filter="done">Saved</button></div></div>
 <section class="grid" id="grid" aria-label="Numbers 1 to 365"></section><div class="legend">Not saved <i class="dot"></i> Saved</div>
-<section class="card"><h2>Recent savings 🧾</h2><div class="hint">Your latest completed amounts</div><div class="history" id="history"></div></section><div class="footer">Your progress is saved on this device 💜</div>
+<section class="card"><h2>Recent savings 🧾</h2><div class="hint">Your latest completed amounts</div><div class="history" id="history"></div></section>
+<section class="card export-card" aria-label="Export savings report">
+  <div class="export-copy">
+    <h2>Download your savings report 📥</h2>
+    <div class="hint">Export your 365-day progress, monthly totals, goals and saving dates.</div>
+    <div class="export-note">CSV format opens in Microsoft Excel, Google Sheets and other spreadsheet apps.</div>
+  </div>
+  <button class="export-btn" id="exportCsvBtn" type="button">⬇ Download CSV report</button>
+</section>
+
+<div class="footer">Your progress is saved on this device 💜</div>
 </main>
 
 <div class="goal-celebration" id="goalCelebration" role="dialog" aria-modal="true" aria-labelledby="goalCelebrationTitle">
@@ -340,6 +359,94 @@ $('closeGoalCelebration').addEventListener('click', closeGoalCelebration);
 $('goalCelebration').addEventListener('click', event => {
   if (event.target === $('goalCelebration')) closeGoalCelebration();
 });
+
+
+/* CSV savings report export */
+function csvCell(value) {
+  let text = String(value ?? '');
+  // Prevent spreadsheet formula injection for text fields.
+  if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function exportSavingsReport() {
+  const entries = getEntries();
+  const savedByNumber = new Map(entries.map(entry => [entry.number, entry]));
+  const totalSaved = entries.reduce((sum, entry) => sum + entry.number, 0);
+  const remaining = Math.max(0, TOTAL - totalSaved);
+  const progress = ((totalSaved / TOTAL) * 100).toFixed(2) + '%';
+  const monthlyTotals = Array(12).fill(0);
+  const monthlyActiveDays = Array.from({ length: 12 }, () => new Set());
+
+  entries.forEach(entry => {
+    const month = entry.date.getMonth();
+    monthlyTotals[month] += entry.number;
+    monthlyActiveDays[month].add(dateKey(entry.date));
+  });
+
+  const rows = [
+    ['365 Money Quest - Savings Report'],
+    ['Generated At', new Date().toLocaleString()],
+    ['Total Saved (INR)', totalSaved],
+    ['Remaining to Save (INR)', remaining],
+    ['Completed Numbers', entries.length],
+    ['Pending Numbers', 365 - entries.length],
+    ['Overall Savings Progress', progress],
+    [],
+    ['MONTHLY SUMMARY'],
+    ['Month', 'Amount Saved (INR)', 'Active Saving Days']
+  ];
+
+  MONTHS.forEach((month, index) => {
+    rows.push([month, monthlyTotals[index], monthlyActiveDays[index].size]);
+  });
+
+  rows.push([], ['SAVINGS GOALS'], ['Goal Name', 'Target (INR)', 'Progress', 'Status', 'Remaining (INR)']);
+  const goalTotal = totalSavedForGoals();
+  if (Array.isArray(goals) && goals.length) {
+    goals.forEach(goal => {
+      const target = Number(goal.target);
+      const percent = Math.min(100, (goalTotal / target) * 100);
+      const completed = goalTotal >= target;
+      rows.push([
+        goal.name,
+        target,
+        percent.toFixed(2) + '%',
+        completed ? 'Completed' : 'In progress',
+        Math.max(0, target - goalTotal)
+      ]);
+    });
+  } else {
+    rows.push(['No savings goals created']);
+  }
+
+  rows.push([], ['365-DAY SAVINGS DETAILS'], ['Number / Amount (INR)', 'Status', 'Date Saved', 'Saved Amount (INR)']);
+  for (let amount = 1; amount <= 365; amount++) {
+    const entry = savedByNumber.get(amount);
+    rows.push([
+      amount,
+      entry ? 'Saved' : 'Pending',
+      entry ? dateKey(entry.date) : '',
+      entry ? amount : 0
+    ]);
+  }
+
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const today = dateKey(new Date());
+  link.href = url;
+  link.download = `365-money-quest-report-${today}.csv`;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Your savings report is downloading! 📥');
+}
+
+$('exportCsvBtn').addEventListener('click', exportSavingsReport);
 
 function applyTheme(theme){const dark=theme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';$('themeToggle').textContent=dark?'☀️ Light':'🌙 Dark';$('themeToggle').setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');document.querySelector('meta[name="theme-color"]').setAttribute('content',dark?'#17152b':'#6c5ce7');localStorage.setItem(THEME_KEY,dark?'dark':'light')}
 applyTheme(localStorage.getItem(THEME_KEY)||'light');$('themeToggle').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
