@@ -88,6 +88,18 @@ html[data-theme="dark"] .reminder-time{border-color:#4b456c}
 .reminder-note{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.5}
 @media(max-width:460px){.reminder-layout{grid-template-columns:1fr}.reminder-actions>*{flex:1}}
 
+
+/* Backup and restore controls */
+.backup-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.backup-btn{border:0;border-radius:11px;padding:11px 14px;font-size:12px;font-weight:850;cursor:pointer}
+.backup-download{background:linear-gradient(135deg,#6c5ce7,#9b78f5);color:#fff}
+.backup-restore{background:var(--soft);color:var(--purple);border:1px solid #ded8f5}
+html[data-theme="dark"] .backup-restore{border-color:#4b456c}
+.backup-status{font-size:12px;color:var(--muted);line-height:1.55;margin-top:11px}
+.backup-note{font-size:11px;color:var(--muted);line-height:1.55;margin-top:8px}
+.backup-file-input{display:none}
+@media(max-width:420px){.backup-actions>*{width:100%}}
+
 </style>
 </head>
 <body>
@@ -177,6 +189,23 @@ html[data-theme="dark"] .reminder-time{border-color:#4b456c}
     This version checks reminders while the website or installed app is open. Browser notifications require permission.
     It cannot deliver a scheduled reminder while fully closed without a push-notification service.
   </div>
+</section>
+
+
+<section class="card" aria-label="Backup and restore savings data">
+  <div class="month-head">
+    <div>
+      <h2>Backup & restore 💾</h2>
+      <div class="hint">Keep a safe copy of your Money Quest data.</div>
+    </div>
+  </div>
+  <div class="backup-actions">
+    <button class="backup-btn backup-download" id="downloadBackupBtn" type="button">⬇ Download full backup</button>
+    <button class="backup-btn backup-restore" id="chooseBackupBtn" type="button">↥ Restore from backup</button>
+  </div>
+  <input class="backup-file-input" id="backupFileInput" type="file" accept=".json,application/json">
+  <div class="backup-status" id="backupStatus" role="status" aria-live="polite">No backup selected. Download a backup regularly to keep your savings safe.</div>
+  <div class="backup-note">Your backup is created locally on this device; it is not uploaded anywhere. It includes saved amounts and dates, goals, theme and reminder preferences. Calendar and streak details are rebuilt from your saved dates.</div>
 </section>
 
 <div class="footer">Your progress is saved on this device 💜</div>
@@ -679,6 +708,243 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkDailyReminder();
 });
 window.addEventListener('focus', checkDailyReminder);
+
+
+/* Full app backup and restore */
+const BACKUP_FORMAT = '365-money-quest-backup';
+const BACKUP_VERSION = 1;
+
+function buildBackupPayload() {
+  return {
+    app: BACKUP_FORMAT,
+    schemaVersion: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    data: {
+      savingsRecords: records,
+      goals,
+      celebratedGoalIds: [...celebratedGoalIds],
+      theme: localStorage.getItem(THEME_KEY) || 'light',
+      reminderSettings,
+      reminderLastShown: localStorage.getItem(REMINDER_LAST_SHOWN_KEY) || null
+    }
+  };
+}
+
+function downloadFullBackup() {
+  try {
+    const payload = buildBackupPayload();
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `365-money-quest-backup-${dateKey(new Date())}.json`;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+
+    const entries = getEntries();
+    $('backupStatus').textContent =
+      `Backup downloaded successfully • ${entries.length} saved amounts • ${goals.length} goals.`;
+    showToast('Your full backup is downloading! 💾');
+  } catch (error) {
+    console.error('Backup creation failed:', error);
+    $('backupStatus').textContent = 'Could not create the backup. Please try again.';
+    showToast('Backup could not be created.');
+  }
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validateBackupPayload(payload) {
+  if (!isPlainObject(payload) || payload.app !== BACKUP_FORMAT || payload.schemaVersion !== BACKUP_VERSION) {
+    throw new Error('This is not a supported 365 Money Quest backup file.');
+  }
+
+  if (!isPlainObject(payload.data)) {
+    throw new Error('The backup file is missing its data section.');
+  }
+
+  const data = payload.data;
+
+  if (!isPlainObject(data.savingsRecords)) {
+    throw new Error('The savings records in this backup are invalid.');
+  }
+
+  const normalizedRecords = {};
+  for (const [key, value] of Object.entries(data.savingsRecords)) {
+    if (!/^\d+$/.test(key) || Number(key) < 1 || Number(key) > 365) {
+      throw new Error(`Invalid savings number in backup: ${key}`);
+    }
+    if (typeof value !== 'string' || Number.isNaN(new Date(value).getTime())) {
+      throw new Error(`Invalid saved date for amount ${key}.`);
+    }
+    normalizedRecords[key] = new Date(value).toISOString();
+  }
+
+  if (!Array.isArray(data.goals)) {
+    throw new Error('The savings goals in this backup are invalid.');
+  }
+
+  const goalIds = new Set();
+  const normalizedGoals = data.goals.map(goal => {
+    if (!isPlainObject(goal) || typeof goal.id !== 'string' ||
+        typeof goal.name !== 'string' || !goal.name.trim() ||
+        !Number.isSafeInteger(Number(goal.target)) || Number(goal.target) < 1) {
+      throw new Error('One or more savings goals in this backup are invalid.');
+    }
+    if (goalIds.has(goal.id)) {
+      throw new Error('The backup contains duplicate goal IDs.');
+    }
+    goalIds.add(goal.id);
+    return {
+      id: goal.id,
+      name: goal.name.trim(),
+      target: Number(goal.target),
+      ...(typeof goal.createdAt === 'string' ? { createdAt: goal.createdAt } : {})
+    };
+  });
+
+  if (!Array.isArray(data.celebratedGoalIds) ||
+      data.celebratedGoalIds.some(id => typeof id !== 'string')) {
+    throw new Error('The milestone history in this backup is invalid.');
+  }
+
+  if (data.theme !== 'light' && data.theme !== 'dark') {
+    throw new Error('The theme setting in this backup is invalid.');
+  }
+
+  if (!isPlainObject(data.reminderSettings) ||
+      typeof data.reminderSettings.enabled !== 'boolean' ||
+      typeof data.reminderSettings.time !== 'string' ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.reminderSettings.time)) {
+    throw new Error('The reminder settings in this backup are invalid.');
+  }
+
+  const reminderLastShown = data.reminderLastShown;
+  if (reminderLastShown !== null && reminderLastShown !== undefined &&
+      (typeof reminderLastShown !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(reminderLastShown) ||
+       Number.isNaN(new Date(`${reminderLastShown}T00:00:00`).getTime()))) {
+    throw new Error('The reminder history in this backup is invalid.');
+  }
+
+  return {
+    savingsRecords: normalizedRecords,
+    goals: normalizedGoals,
+    celebratedGoalIds: [...new Set(data.celebratedGoalIds)].filter(id => goalIds.has(id)),
+    theme: data.theme,
+    reminderSettings: {
+      enabled: data.reminderSettings.enabled,
+      time: data.reminderSettings.time
+    },
+    reminderLastShown: reminderLastShown || null
+  };
+}
+
+function restoreBackupData(data) {
+  // Snapshot only this app's keys so a failed write can be rolled back safely.
+  const keys = [
+    KEY,
+    GOALS_KEY,
+    GOAL_CELEBRATIONS_KEY,
+    THEME_KEY,
+    REMINDER_SETTINGS_KEY,
+    REMINDER_LAST_SHOWN_KEY
+  ];
+  const previousValues = new Map(keys.map(key => [key, localStorage.getItem(key)]));
+
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data.savingsRecords));
+    localStorage.setItem(GOALS_KEY, JSON.stringify(data.goals));
+    localStorage.setItem(GOAL_CELEBRATIONS_KEY, JSON.stringify(data.celebratedGoalIds));
+    localStorage.setItem(THEME_KEY, data.theme);
+    localStorage.setItem(REMINDER_SETTINGS_KEY, JSON.stringify(data.reminderSettings));
+
+    if (data.reminderLastShown) {
+      localStorage.setItem(REMINDER_LAST_SHOWN_KEY, data.reminderLastShown);
+    } else {
+      localStorage.removeItem(REMINDER_LAST_SHOWN_KEY);
+    }
+  } catch (error) {
+    for (const [key, value] of previousValues.entries()) {
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch (rollbackError) {
+        console.error('Backup restore rollback issue:', rollbackError);
+      }
+    }
+    throw new Error('There was not enough browser storage to restore this backup. Your previous data was kept where possible.');
+  }
+
+  // Refresh in-memory app state only after every storage write succeeded.
+  records = data.savingsRecords;
+  goals = data.goals;
+  celebratedGoalIds = new Set(data.celebratedGoalIds);
+  reminderSettings = data.reminderSettings;
+  calendarDate = new Date();
+  calendarDate.setDate(1);
+  selectedDate = new Date();
+
+  applyTheme(data.theme);
+  render();
+  updateReminderStatus();
+}
+
+async function handleBackupFile(file) {
+  if (!file) return;
+
+  try {
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Backup file is too large. Please select a valid Money Quest JSON backup.');
+    }
+
+    const text = await file.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error('This file is not valid JSON.');
+    }
+
+    const validatedData = validateBackupPayload(parsed);
+    const savedCount = Object.keys(validatedData.savingsRecords).length;
+    const confirmed = window.confirm(
+      `Restore this backup?\n\n` +
+      `${savedCount} saved amounts\n` +
+      `${validatedData.goals.length} savings goals\n` +
+      `Theme: ${validatedData.theme}\n\n` +
+      `This will replace the current Money Quest data on this device. Download a backup of your current data first if you want to keep it.`
+    );
+
+    if (!confirmed) {
+      $('backupStatus').textContent = 'Restore cancelled. Your current data was not changed.';
+      return;
+    }
+
+    restoreBackupData(validatedData);
+    $('backupStatus').textContent =
+      `Backup restored successfully • ${savedCount} saved amounts • ${validatedData.goals.length} goals.`;
+    showToast('Your Money Quest data has been restored! ✅');
+  } catch (error) {
+    console.error('Backup restore failed:', error);
+    $('backupStatus').textContent = error.message || 'Could not restore this backup file.';
+    showToast(error.message || 'Could not restore backup.');
+  } finally {
+    $('backupFileInput').value = '';
+  }
+}
+
+$('downloadBackupBtn').addEventListener('click', downloadFullBackup);
+$('chooseBackupBtn').addEventListener('click', () => $('backupFileInput').click());
+$('backupFileInput').addEventListener('change', event => {
+  const file = event.target.files && event.target.files[0];
+  handleBackupFile(file);
+});
 
 function applyTheme(theme){const dark=theme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';$('themeToggle').textContent=dark?'☀️ Light':'🌙 Dark';$('themeToggle').setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');document.querySelector('meta[name="theme-color"]').setAttribute('content',dark?'#17152b':'#6c5ce7');localStorage.setItem(THEME_KEY,dark?'dark':'light')}
 applyTheme(localStorage.getItem(THEME_KEY)||'light');$('themeToggle').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
