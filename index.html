@@ -26,6 +26,42 @@ h2{font-size:18px;margin:0}.hint,.muted{font-size:12px;color:var(--muted);margin
 .history{display:grid;gap:7px;margin-top:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;background:var(--soft);border-radius:11px;font-size:12px}.empty{font-size:12px;color:var(--muted);padding:10px 0}.legend{font-size:11px;color:var(--muted);margin:12px 2px}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;background:#54d6b0;margin:0 5px 0 12px}.footer{text-align:center;color:var(--muted);font-size:11px;margin-top:22px}.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;background:#242044;color:white;padding:12px 17px;border-radius:14px;font-size:13px;transition:.2s;pointer-events:none;white-space:nowrap;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}
 .modal-back{position:fixed;inset:0;background:#17132d88;display:none;place-items:center;padding:20px;z-index:10}.modal-back.show{display:grid}.modal{background:var(--card);color:var(--ink);border-radius:20px;padding:22px;max-width:330px;text-align:center}.modal p{font-size:13px;color:var(--muted)}
 @media(min-width:600px){.grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}.day{min-height:66px}}@media(max-width:390px){.grid{gap:5px}.stats{gap:6px}.stat{padding:11px 7px}.month-bars{gap:2px}.header-actions{gap:4px}.btn{padding:8px;font-size:11px}.calendar-weekdays,.calendar-grid{gap:3px}.day{min-height:47px;border-radius:9px}.day-amount{font-size:8px}}
+
+/* Savings goals and milestones */
+.goal-form{display:grid;grid-template-columns:1.2fr 1fr auto;gap:8px;margin:14px 0 12px}
+.goal-input{width:100%;min-width:0;padding:11px 12px;border:1px solid #e6e1f6;border-radius:11px;background:var(--soft);color:var(--ink);font:inherit;font-size:13px;outline:none}
+.goal-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #6c5ce722}
+html[data-theme="dark"] .goal-input{border-color:#4b456c}
+.add-goal-btn{background:linear-gradient(135deg,#6c5ce7,#9b78f5);color:white;border-radius:11px;padding:10px 14px;font-weight:800;white-space:nowrap}
+.milestone-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 15px}
+.milestone-btn{background:var(--soft);color:var(--purple);border:1px dashed #bcb2f0;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800}
+.goal-list{display:grid;gap:10px;margin-top:12px}
+.goal-item{background:var(--soft);border-radius:15px;padding:13px}
+.goal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.goal-name{font-size:13px;font-weight:850;overflow-wrap:anywhere}
+.goal-numbers{font-size:11px;color:var(--muted);margin-top:4px}
+.goal-status{font-size:10px;font-weight:850;padding:5px 8px;border-radius:999px;background:#eeeafb;color:#6555ce;white-space:nowrap}
+html[data-theme="dark"] .goal-status{background:#413a68;color:#e1dbff}
+.goal-status.complete{background:#d9f8eb;color:#17694e}
+.goal-progress-track{height:9px;background:var(--track);border-radius:99px;overflow:hidden;margin-top:11px}
+.goal-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#54d6b0,#6c5ce7,#ff6b9a);border-radius:99px;transition:width .3s}
+.goal-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.goal-percent{font-size:11px;color:var(--muted);font-weight:800}
+.delete-goal{background:transparent;color:#d65c7c;font-size:11px;font-weight:800;padding:5px 2px}
+.goal-empty{font-size:12px;color:var(--muted);padding:10px 0}
+.goal-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.goal-celebration{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#17132d88;padding:20px}
+.goal-celebration.show{display:grid}
+.goal-celebration-box{max-width:340px;width:100%;background:var(--card);color:var(--ink);border-radius:24px;padding:27px 22px;text-align:center;box-shadow:0 18px 55px #0004;animation:goal-pop .28s ease-out}
+.goal-celebration-emoji{font-size:48px}
+.goal-celebration-box h3{font-size:22px;margin:8px 0}
+.goal-celebration-box p{font-size:13px;color:var(--muted);line-height:1.5}
+.goal-celebration-close{background:linear-gradient(135deg,#6c5ce7,#ff6b9a);color:white;border-radius:12px;padding:10px 18px;font-weight:850;margin-top:8px}
+.goal-confetti{position:fixed;z-index:21;top:-14px;width:9px;height:14px;border-radius:3px;pointer-events:none;animation:goal-confetti-fall 2.4s linear forwards}
+@keyframes goal-pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes goal-confetti-fall{to{transform:translate3d(var(--drift),105vh,0) rotate(720deg);opacity:.9}}
+@media(max-width:520px){.goal-form{grid-template-columns:1fr 1fr}.goal-form .add-goal-btn{grid-column:1/-1}.goal-top{align-items:center}}
+
 </style>
 </head>
 <body>
@@ -35,6 +71,34 @@ h2{font-size:18px;margin:0}.hint,.muted{font-size:12px;color:var(--muted);margin
 <section class="stats"><div class="stat"><div class="label">Saved so far</div><div class="value" id="saved">₹0</div></div><div class="stat"><div class="label">Still to save</div><div class="value" id="left">₹66,795</div></div><div class="stat"><div class="label">Completed</div><div class="value" id="count">0 / 365</div></div></section>
 <section class="card"><div class="progress-top"><span>Your progress</span><span id="percent">0%</span></div><div class="track"><div class="fill" id="fill"></div></div></section>
 <section class="card"><div class="month-head"><div><h2>Monthly breakdown 📊</h2><div class="hint">Savings recorded by month</div></div><div style="text-align:right"><div class="month-total" id="monthTotal">₹0</div><div class="muted">saved this year</div></div></div><div class="month-bars" id="months"></div></section>
+
+<section class="card" aria-label="Savings goals and milestones">
+  <div class="month-head">
+    <div>
+      <h2>Savings goals & milestones 🏆</h2>
+      <div class="hint">Set a target and watch your savings move closer.</div>
+    </div>
+    <div class="month-total" id="goalCount">0 goals</div>
+  </div>
+  <form class="goal-form" id="goalForm">
+    <input class="goal-input" id="goalName" type="text" maxlength="40" placeholder="Goal name (e.g. New phone)" aria-label="Goal name" required>
+    <input class="goal-input" id="goalTarget" type="number" min="1" max="100000000" step="1" placeholder="Target ₹" aria-label="Goal target amount" required>
+    <button class="add-goal-btn" type="submit">+ Add goal</button>
+  </form>
+  <div class="hint">Quick milestones</div>
+  <div class="milestone-row" id="milestoneButtons">
+    <button class="milestone-btn" type="button" data-target="500">+ ₹500</button>
+    <button class="milestone-btn" type="button" data-target="1000">+ ₹1,000</button>
+    <button class="milestone-btn" type="button" data-target="5000">+ ₹5,000</button>
+    <button class="milestone-btn" type="button" data-target="10000">+ ₹10,000</button>
+    <button class="milestone-btn" type="button" data-target="25000">+ ₹25,000</button>
+  </div>
+  <div class="goal-list" id="goalList">
+    <div class="goal-empty">No goals yet. Add a custom goal or choose a milestone above!</div>
+  </div>
+  <div class="goal-note">Goal progress is calculated from your total saved amount. Removing a goal does not change your savings.</div>
+</section>
+
 <section class="card" aria-label="Savings calendar"><div class="calendar-head"><div><h2>Savings calendar 📅</h2><div class="calendar-summary" id="calendarSummary">Your daily savings activity</div></div><div class="calendar-nav"><button class="nav-btn" id="prevMonth" aria-label="Previous month">‹</button><div class="month-title" id="calendarMonth">Month Year</div><button class="nav-btn" id="nextMonth" aria-label="Next month">›</button></div></div>
 <div class="streak-stats"><div class="streak-box"><div class="label">Current streak 🔥</div><div class="streak-number" id="currentStreak">0 days</div><div class="streak-caption">Consecutive days with savings</div></div><div class="streak-box"><div class="label">Best streak 🏆</div><div class="streak-number" id="bestStreak">0 days</div><div class="streak-caption">Your longest savings run</div></div></div>
 <div class="calendar-weekdays" aria-hidden="true"><div class="weekday">Sun</div><div class="weekday">Mon</div><div class="weekday">Tue</div><div class="weekday">Wed</div><div class="weekday">Thu</div><div class="weekday">Fri</div><div class="weekday">Sat</div></div><div class="calendar-grid" id="calendarGrid"></div>
@@ -44,6 +108,16 @@ h2{font-size:18px;margin:0}.hint,.muted{font-size:12px;color:var(--muted);margin
 <section class="grid" id="grid" aria-label="Numbers 1 to 365"></section><div class="legend">Not saved <i class="dot"></i> Saved</div>
 <section class="card"><h2>Recent savings 🧾</h2><div class="hint">Your latest completed amounts</div><div class="history" id="history"></div></section><div class="footer">Your progress is saved on this device 💜</div>
 </main>
+
+<div class="goal-celebration" id="goalCelebration" role="dialog" aria-modal="true" aria-labelledby="goalCelebrationTitle">
+  <div class="goal-celebration-box">
+    <div class="goal-celebration-emoji">🎉🏆</div>
+    <h3 id="goalCelebrationTitle">Goal achieved!</h3>
+    <p id="goalCelebrationMessage">You reached a savings milestone. Keep going!</p>
+    <button class="goal-celebration-close" id="closeGoalCelebration" type="button">Awesome!</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-back" id="modal"><div class="modal"><h3>Reset your challenge?</h3><p>This clears all saved boxes and history. This action cannot be undone.</p><button class="btn" id="cancel">Keep it</button> <button class="btn" id="confirm" style="color:#d43f69">Reset all</button></div></div>
 <script>
@@ -64,11 +138,209 @@ function calculateStreaks(){const keys=[...savedDateMap().keys()].sort();const k
 function renderCalendar(){const year=calendarDate.getFullYear(),month=calendarDate.getMonth(),firstDay=new Date(year,month,1).getDay(),days=new Date(year,month+1,0).getDate(),todayKey=dateKey(new Date()),map=savedDateMap();$('calendarMonth').textContent=`${MONTHS[month]} ${year}`;const monthlyTotal=[...map.entries()].filter(([key])=>{const d=localDateFromKey(key);return d.getFullYear()===year&&d.getMonth()===month}).reduce((sum,[,nums])=>sum+nums.reduce((a,b)=>a+b,0),0);const activeDays=[...map.keys()].filter(key=>{const d=localDateFromKey(key);return d.getFullYear()===year&&d.getMonth()===month}).length;$('calendarSummary').textContent=`${money(monthlyTotal)} saved • ${activeDays} ${activeDays===1?'active day':'active days'} this month`;let html='';for(let i=0;i<firstDay;i++)html+='<div class="day empty-day" aria-hidden="true"></div>';for(let day=1;day<=days;day++){const d=new Date(year,month,day),key=dateKey(d),nums=map.get(key)||[],sum=nums.reduce((a,b)=>a+b,0),classes=['day'];if(nums.length)classes.push('has-savings');if(key===todayKey)classes.push('today');if(key===dateKey(selectedDate))classes.push('selected');html+=`<button class="${classes.join(' ')}" data-date="${key}" aria-label="${dateLabel(d)}${nums.length?', saved '+money(sum):', no savings recorded'}"><span class="day-num">${day}</span>${nums.length?`<span class="day-amount">${money(sum)}</span>`:''}</button>`}$('calendarGrid').innerHTML=html;$('calendarGrid').querySelectorAll('button[data-date]').forEach(button=>button.addEventListener('click',()=>{selectedDate=localDateFromKey(button.dataset.date);updateSelectedDate();renderCalendar()}));updateSelectedDate();calculateStreaks()}
 function updateSelectedDate(){const key=dateKey(selectedDate),nums=savedDateMap().get(key)||[],total=nums.reduce((a,b)=>a+b,0);$('dateDetails').innerHTML=`<div class="date-details-title">${dateLabel(selectedDate)}</div><div class="date-details-content">${nums.length?`Saved ${money(total)} from ${nums.length} ${nums.length===1?'amount':'amounts'}: ${nums.map(n=>'₹'+n).join(', ')}`:'No savings recorded on this date.'}</div>`}
 function renderGrid(){const grid=$('grid');grid.innerHTML='';for(let i=1;i<=365;i++){const done=Object.prototype.hasOwnProperty.call(records,i);if(currentFilter==='done'&&!done||currentFilter==='todo'&&done)continue;const button=document.createElement('button');button.className='tile'+(done?' done':'');button.setAttribute('aria-label',`₹${i}, ${done?'saved':'not saved'}`);button.innerHTML=`<span>${i}</span><span class="rupee">₹${i}</span>`;button.addEventListener('click',()=>{if(done){delete records[i];showToast(`₹${i} moved back to To save`)}else{records[i]=new Date().toISOString();showToast(`Yay! ₹${i} saved 🎉`)}saveRecords();render()});grid.appendChild(button)}}
-function render(){renderGrid();updateStats();updateMonthly();updateHistory();renderCalendar()}
+function render(){renderGrid();updateStats();updateMonthly();updateHistory();renderCalendar();renderGoals();checkGoalMilestones()}
 function showToast(message){const toast=$('toast');toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1700)}
 document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;document.querySelectorAll('.filter').forEach(item=>item.classList.toggle('active',item===button));renderGrid()}));
 $('prevMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()});$('nextMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()});
 $('reset').addEventListener('click',()=>$('modal').classList.add('show'));$('cancel').addEventListener('click',()=>$('modal').classList.remove('show'));$('confirm').addEventListener('click',()=>{records={};saveRecords();render();$('modal').classList.remove('show');showToast('Fresh start! You got this 💜')});
+
+/* Savings goals and milestones */
+const GOALS_KEY = 'money-quest-goals-v1';
+const GOAL_CELEBRATIONS_KEY = 'money-quest-goal-celebrations-v1';
+
+function loadGoals() {
+  try {
+    const value = JSON.parse(localStorage.getItem(GOALS_KEY) || '[]');
+    if (!Array.isArray(value)) return [];
+    return value.filter(goal => goal && typeof goal.id === 'string' &&
+      typeof goal.name === 'string' && Number.isSafeInteger(Number(goal.target)) && Number(goal.target) > 0);
+  } catch {
+    return [];
+  }
+}
+
+function loadCelebratedGoals() {
+  try {
+    const value = JSON.parse(localStorage.getItem(GOAL_CELEBRATIONS_KEY) || '[]');
+    return new Set(Array.isArray(value) ? value.filter(id => typeof id === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+let goals = loadGoals();
+let celebratedGoalIds = loadCelebratedGoals();
+let goalCelebrationQueue = [];
+let goalCelebrationOpen = false;
+
+function totalSavedForGoals() {
+  return getEntries().reduce((sum, entry) => sum + entry.number, 0);
+}
+
+function persistGoals() {
+  localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+}
+
+function escapeGoalText(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
+function addSavingsGoal(name, target) {
+  const cleanName = String(name).trim();
+  const amount = Number(target);
+
+  if (!cleanName || !Number.isSafeInteger(amount) || amount < 1 || amount > 100000000) {
+    showToast('Enter a goal name and a valid target amount.');
+    return false;
+  }
+
+  const duplicate = goals.some(goal =>
+    goal.name.toLowerCase() === cleanName.toLowerCase() && Number(goal.target) === amount
+  );
+  if (duplicate) {
+    showToast('This goal already exists.');
+    return false;
+  }
+
+  goals.push({
+    id: `goal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name: cleanName,
+    target: amount,
+    createdAt: new Date().toISOString()
+  });
+
+  persistGoals();
+  renderGoals();
+  checkGoalMilestones();
+  return true;
+}
+
+function renderGoals() {
+  const list = $('goalList');
+  if (!list) return;
+
+  $('goalCount').textContent = `${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}`;
+  if (goals.length === 0) {
+    list.innerHTML = '<div class="goal-empty">No goals yet. Add a custom goal or choose a milestone above!</div>';
+    return;
+  }
+
+  const saved = totalSavedForGoals();
+  list.innerHTML = goals.map(goal => {
+    const target = Number(goal.target);
+    const percent = Math.min(100, Math.round((saved / target) * 100));
+    const complete = saved >= target;
+    const remaining = Math.max(0, target - saved);
+
+    return `
+      <article class="goal-item">
+        <div class="goal-top">
+          <div>
+            <div class="goal-name">${escapeGoalText(goal.name)}</div>
+            <div class="goal-numbers">${money(Math.min(saved, target))} of ${money(target)}${complete ? ' • Goal reached!' : ` • ${money(remaining)} to go`}</div>
+          </div>
+          <span class="goal-status ${complete ? 'complete' : ''}">${complete ? '✓ Completed' : 'In progress'}</span>
+        </div>
+        <div class="goal-progress-track" role="progressbar" aria-label="${escapeGoalText(goal.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
+          <div class="goal-progress-fill" style="width:${percent}%"></div>
+        </div>
+        <div class="goal-bottom">
+          <span class="goal-percent">${percent}% complete</span>
+          <button class="delete-goal" type="button" data-delete-goal="${goal.id}">Remove goal</button>
+        </div>
+      </article>`;
+  }).join('');
+
+  list.querySelectorAll('[data-delete-goal]').forEach(button => {
+    button.addEventListener('click', () => {
+      const id = button.dataset.deleteGoal;
+      goals = goals.filter(goal => goal.id !== id);
+      celebratedGoalIds.delete(id);
+      persistGoals();
+      localStorage.setItem(GOAL_CELEBRATIONS_KEY, JSON.stringify([...celebratedGoalIds]));
+      renderGoals();
+      showToast('Goal removed. Your savings are safe.');
+    });
+  });
+}
+
+function checkGoalMilestones() {
+  const saved = totalSavedForGoals();
+  let changed = false;
+
+  goals.forEach(goal => {
+    const completed = saved >= Number(goal.target);
+    if (completed && !celebratedGoalIds.has(goal.id)) {
+      celebratedGoalIds.add(goal.id);
+      goalCelebrationQueue.push(goal);
+      changed = true;
+    } else if (!completed && celebratedGoalIds.has(goal.id)) {
+      celebratedGoalIds.delete(goal.id);
+      changed = true;
+    }
+  });
+
+  if (changed) {
+    localStorage.setItem(GOAL_CELEBRATIONS_KEY, JSON.stringify([...celebratedGoalIds]));
+  }
+  if (goalCelebrationQueue.length && !goalCelebrationOpen) showNextGoalCelebration();
+}
+
+function showNextGoalCelebration() {
+  const goal = goalCelebrationQueue.shift();
+  if (!goal) {
+    goalCelebrationOpen = false;
+    return;
+  }
+  goalCelebrationOpen = true;
+  $('goalCelebrationTitle').textContent = 'Goal achieved! 🏆';
+  $('goalCelebrationMessage').textContent = `Amazing! You reached "${goal.name}" (${money(Number(goal.target))}). Keep going!`;
+  $('goalCelebration').classList.add('show');
+  launchGoalConfetti();
+}
+
+function closeGoalCelebration() {
+  $('goalCelebration').classList.remove('show');
+  goalCelebrationOpen = false;
+  if (goalCelebrationQueue.length) setTimeout(showNextGoalCelebration, 250);
+}
+
+function launchGoalConfetti() {
+  const colours = ['#6c5ce7', '#ff6b9a', '#54d6b0', '#ffd166'];
+  for (let index = 0; index < 34; index++) {
+    const piece = document.createElement('span');
+    piece.className = 'goal-confetti';
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.setProperty('--drift', `${Math.round(Math.random() * 180 - 90)}px`);
+    piece.style.background = colours[index % colours.length];
+    piece.style.animationDelay = `${Math.random() * 0.55}s`;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 3300);
+  }
+}
+
+$('goalForm').addEventListener('submit', event => {
+  event.preventDefault();
+  if (addSavingsGoal($('goalName').value, $('goalTarget').value)) {
+    $('goalForm').reset();
+    showToast('Your new savings goal was added! 🎯');
+  }
+});
+
+$('milestoneButtons').querySelectorAll('[data-target]').forEach(button => {
+  button.addEventListener('click', () => {
+    const target = Number(button.dataset.target);
+    addSavingsGoal(`₹${target.toLocaleString('en-IN')} milestone`, target);
+  });
+});
+
+$('closeGoalCelebration').addEventListener('click', closeGoalCelebration);
+$('goalCelebration').addEventListener('click', event => {
+  if (event.target === $('goalCelebration')) closeGoalCelebration();
+});
+
 function applyTheme(theme){const dark=theme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';$('themeToggle').textContent=dark?'☀️ Light':'🌙 Dark';$('themeToggle').setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');document.querySelector('meta[name="theme-color"]').setAttribute('content',dark?'#17152b':'#6c5ce7');localStorage.setItem(THEME_KEY,dark?'dark':'light')}
 applyTheme(localStorage.getItem(THEME_KEY)||'light');$('themeToggle').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 render();
