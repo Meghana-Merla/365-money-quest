@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#6c5ce7" />
+  <meta name="description" content="A colourful 365-day money saving challenge tracker." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>365 Money Quest</title>
+  <style>
+    :root{--ink:#242044;--muted:#77738e;--purple:#6c5ce7;--pink:#ff6b9a;--yellow:#ffd166;--mint:#54d6b0;--bg:#f7f5ff;--card:#fff}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 5% 0%,#ffe5f0 0,transparent 28%),radial-gradient(circle at 100% 15%,#e2e7ff 0,transparent 30%),var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+    .wrap{max-width:850px;margin:auto;padding:22px 16px 48px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;letter-spacing:-.5px}.logo{width:42px;height:42px;border-radius:15px;background:linear-gradient(135deg,#6c5ce7,#ff6b9a);display:grid;place-items:center;color:white;font-size:23px;box-shadow:0 7px 18px #6c5ce744}
+    button{font:inherit;cursor:pointer;border:0}
+    .small-btn{background:white;color:var(--purple);font-weight:750;border-radius:12px;padding:10px 13px;box-shadow:0 4px 15px #34246b10}
+    .hero{background:linear-gradient(125deg,#6c5ce7,#8d6df2 55%,#ff6b9a);color:white;padding:23px;border-radius:25px;box-shadow:0 14px 32px #6c5ce733;position:relative;overflow:hidden}
+    .hero:after{content:"✦";position:absolute;right:22px;top:10px;font-size:75px;opacity:.17}
+    .eyebrow{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;opacity:.85}
+    h1{font-size:clamp(25px,6vw,36px);line-height:1.08;margin:8px 0 7px;letter-spacing:-1.2px}
+    .hero p{margin:0;color:#f4efff;font-size:14px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+    .stat{background:var(--card);border-radius:18px;padding:15px 12px;box-shadow:0 5px 20px #34246b0b;min-width:0}
+    .stat .label{font-size:11px;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.5px}
+    .stat .value{font-size:clamp(17px,4.7vw,24px);font-weight:900;margin-top:5px;letter-spacing:-.6px;overflow-wrap:anywhere}
+    .progress-card{background:white;padding:16px;border-radius:18px;box-shadow:0 5px 20px #34246b0b;margin-bottom:17px}
+    .progress-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:800;margin-bottom:10px}
+    .track{height:12px;background:#eeeafb;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#54d6b0,#ffd166,#ff6b9a);border-radius:99px;transition:width .25s}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 2px 12px;flex-wrap:wrap}
+    h2{font-size:19px;margin:0;letter-spacing:-.4px}.hint{font-size:12px;color:var(--muted);margin-top:4px}
+    .filters{display:flex;gap:7px}.filter{padding:8px 11px;border-radius:10px;background:white;color:var(--muted);font-size:12px;font-weight:800}.filter.active{background:var(--ink);color:white}
+    .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+    .tile{aspect-ratio:1/1;border-radius:13px;background:white;color:var(--ink);font-weight:850;font-size:clamp(12px,3.2vw,16px);box-shadow:0 3px 10px #34246b0a;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s,background .12s}
+    .tile:active{transform:scale(.94)}.tile .rupee{font-size:9px;font-weight:700;color:#a09bb6}.tile.done{background:linear-gradient(145deg,#54d6b0,#9cebd4);border-color:#3bc69e;color:#124b3e}.tile.done .rupee{color:#246c59}.tile:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+    .legend{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--muted);margin:13px 2px}.dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;background:white;border:1px solid #ddd}.dot.green{background:#54d6b0;border:0}
+    .footer{text-align:center;color:var(--muted);font-size:11px;margin-top:22px}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;background:#242044;color:white;padding:12px 17px;border-radius:14px;font-size:13px;font-weight:750;box-shadow:0 8px 25px #0003;transition:.2s;pointer-events:none;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}
+    .modal-back{position:fixed;inset:0;background:#17132d88;display:none;place-items:center;padding:20px}.modal-back.show{display:grid}.modal{background:white;border-radius:22px;padding:22px;max-width:340px;width:100%;text-align:center}.modal h3{margin:0 0 8px}.modal p{color:var(--muted);font-size:13px}.modal-actions{display:flex;gap:9px;justify-content:center;margin-top:18px}.danger{background:#ffedf1;color:#d43f69}.primary{background:var(--purple);color:white}
+    @media(min-width:600px){.grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}.tile{border-radius:15px}.wrap{padding-top:30px}}
+    @media(max-width:370px){.grid{gap:5px}.tile{border-radius:9px}.stats{gap:6px}.stat{padding:12px 8px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header><div class="brand"><div class="logo">₹</div><span>365 Money Quest</span></div><button class="small-btn" id="resetBtn">↻ Reset</button></header>
+    <section class="hero"><div class="eyebrow">Your year • Your challenge</div><h1>Little savings.<br>Big dreams. ✨</h1><p>Pick any number, save that amount, and tap it to mark it done!</p></section>
+    <section class="stats" aria-label="Savings summary">
+      <div class="stat"><div class="label">Saved so far</div><div class="value" id="saved">₹0</div></div>
+      <div class="stat"><div class="label">Still to save</div><div class="value" id="left">₹66,795</div></div>
+      <div class="stat"><div class="label">Completed</div><div class="value" id="count">0 / 365</div></div>
+    </section>
+    <section class="progress-card"><div class="progress-top"><span>Your progress</span><span id="percent">0%</span></div><div class="track"><div class="fill" id="bar"></div></div></section>
+    <div class="toolbar"><div><h2>Choose your amount 🎯</h2><div class="hint">Tap a box when you've saved that amount.</div></div><div class="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="todo">To save</button><button class="filter" data-filter="done">Saved</button></div></div>
+    <section class="grid" id="grid" aria-label="Numbers 1 to 365"></section>
+    <div class="legend"><span><i class="dot"></i> Not saved</span><span><i class="dot green"></i> Saved</span></div>
+    <div class="footer">Your progress is saved on this device 💜</div>
+  </main>
+  <div class="toast" id="toast"></div>
+  <div class="modal-back" id="modal"><div class="modal"><h3>Reset your challenge?</h3><p>This will clear all your saved boxes. This action cannot be undone.</p><div class="modal-actions"><button class="small-btn" id="cancel">Keep it</button><button class="small-btn danger" id="confirm">Reset all</button></div></div></div>
+<script>
+const TOTAL=66795, KEY='money-quest-365-v1';
+let saved=new Set(JSON.parse(localStorage.getItem(KEY)||'[]')), filter='all', toastTimer;
+const grid=document.getElementById('grid');
+function money(n){return '₹'+n.toLocaleString('en-IN')}
+function persist(){localStorage.setItem(KEY,JSON.stringify([...saved]));renderStats()}
+function renderStats(){let sum=[...saved].reduce((a,b)=>a+b,0),count=saved.size,pct=Math.round(sum/TOTAL*100);document.getElementById('saved').textContent=money(sum);document.getElementById('left').textContent=money(TOTAL-sum);document.getElementById('count').textContent=`${count} / 365`;document.getElementById('percent').textContent=pct+'%';document.getElementById('bar').style.width=pct+'%'}
+function render(){grid.innerHTML='';for(let i=1;i<=365;i++){let done=saved.has(i);if(filter==='done'&&!done||filter==='todo'&&done)continue;let b=document.createElement('button');b.className='tile'+(done?' done':'');b.setAttribute('aria-label',`₹${i}, ${done?'saved':'not saved'}`);b.innerHTML=`<span>${i}</span><span class="rupee">₹${i}</span>`;b.addEventListener('click',()=>{if(saved.has(i)){saved.delete(i);showToast(`₹${i} moved back to To save`)}else{saved.add(i);showToast(`Yay! ₹${i} saved 🎉`)}persist();render()});grid.appendChild(b)}renderStats()}
+function showToast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1700)}
+document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()}));
+document.getElementById('resetBtn').onclick=()=>document.getElementById('modal').classList.add('show');
+document.getElementById('cancel').onclick=()=>document.getElementById('modal').classList.remove('show');
+document.getElementById('confirm').onclick=()=>{saved.clear();persist();render();document.getElementById('modal').classList.remove('show');showToast('Fresh start! You got this 💜')};
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
